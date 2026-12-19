@@ -38,51 +38,159 @@ function locale(persian){
  lang.setAttribute('aria-label',fa?'زبان گفتار':'Spoken language')
  out.setAttribute('aria-label',fa?'متن گفتار':'Transcript')
  out.placeholder=fa?'برای نمایش متن، ضبط را شروع کنید یا یک فایل صوتی انتخاب کنید.':'Start recording or import audio to see your transcript here.'
- $('notice').textContent=fa?'صدا در دستگاه شما می‌ماند. پیش از خروج، صدا را ذخیره و متن را کپی کنید.':'Audio stays on this device. Save your recording and copy the text before leaving.'
+ $('notice').textContent=label('Save audio separately before leaving.','پیش از خروج، صدا را جداگانه ذخیره کنید.')
+ $('share').textContent=shareLabel()
+ $('historyTitle').textContent=label('History','تاریخچه')
+ $('privacy').textContent=label('Transcripts are saved on this device. Audio is excluded.','متن‌ها بدون فایل صوتی روی همین دستگاه ذخیره می‌شوند.')
+ $('empty').textContent=label('Your completed transcripts will appear here.','متن‌های تکمیل‌شده اینجا نمایش داده می‌شوند.')
+ if(!$('storageError').hidden)historyError()
+ showHistory()
  $('apk').textContent=fa?'دانلود نسخهٔ اندروید':'Android APK'
  $('guide').textContent=fa?'راهنما و کد منبع':'Guide & source'
  $('guide').href='https://github.com/HamidRezaAshkiyan/EchoScribe-recorder'+(fa?'/blob/main/README.fa.md':'')
  status(currentStatus);message(currentMessage);controls()
 }
-const levels=Array(120).fill(0)
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let frame=0,energy=0,peak=0
 function draw(){
+ cancelAnimationFrame(frame)
  const canvas=$('wave'), c=canvas.getContext('2d')
- canvas.width=canvas.clientWidth*2;canvas.height=canvas.clientHeight*2
- const dx=canvas.width/levels.length
+ const w=canvas.clientWidth*2,h=canvas.clientHeight*2
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ c.clearRect(0,0,w,h)
+ const animated=busy&&!motion.matches
+ const t=animated?performance.now()/1000:0
+ energy+=(peak-energy)*(peak > energy ? .24 : .065)
+ const count=Math.max(50,Math.round(w/11)), dx=w/count
  c.lineWidth=dx*.53;c.lineCap='round'
- levels.forEach((v,i)=>{
-   const x=(i+.5)*dx,y=canvas.height/2
-   const h=live?v*y*.93: y*(.05+.72*Math.sin(i*.091)**4)*(.33+.65*Math.cos(i*13.9)**2)
-   c.strokeStyle=live?'#cbff95':'rgba(190,252,159,'+(.28+.7*Math.sin(Math.PI*i/120))+')'
-   c.beginPath();c.moveTo(x,y-h);c.lineTo(x,y+h+.1);c.stroke()
- })
+ for(let i=0;i<count;i++){
+  const u=(i+.5)/count, taper=Math.sin(Math.PI*u)
+  const ripple=.5+.3*Math.sin(19*u-3*t)+.2*Math.sin(32*u+2*t)
+  const amplitude=live ? .14+.82*energy : .44+.15*Math.sin(2*t)
+  const height=busy ? .035+taper*amplitude*ripple*(.77+.22*Math.sin(5*i+2*t)):
+   (.05+.72*Math.sin(u*11)**4)*(.33+.65*Math.cos(i*13.9)**2)
+  const x=u*w,y=h/2
+  c.strokeStyle='rgba(190,252,159,'+(.28+.7*taper)+')'
+  c.beginPath();c.moveTo(x,y*(1-height));c.lineTo(x,y*(1+height));c.stroke()
+ }
+ if(animated)frame=requestAnimationFrame(draw)
 }
+motion.addEventListener('change',draw)
 window.onresize=draw;draw()
 function timer(s){$('clock').textContent=[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(n=>String(n).padStart(2,'0')).join(':')}
 function controls(){
  let n=out.value.trim().split(/\s+/).filter(Boolean).length
  $('count').textContent=fa?n.toLocaleString('fa-IR')+' واژه':n+(n===1?' word':' words')
- $('copy').disabled=!n;$('clear').disabled=busy||(!clip&&!n)
+ $('share').disabled=busy||!n;$('copy').disabled=!n;$('clear').disabled=busy||(!clip&&!n)
  $('choose').disabled=lang.disabled=out.readOnly=busy
  record.disabled=busy&&!live;record.classList.toggle('live',live)
  record.querySelector('span').textContent=tr(live?'Stop':'Record')
 }
-out.oninput=controls
+out.oninput=()=>{controls();saveEntry()}
 function status(s){currentStatus=s;$('state').textContent=tr(s)}
 function message(s=''){$('msg').hidden=!s;currentMessage=s;$('msg').textContent=tr(s)}
 function reset(){
  audio.pause();if(clip)URL.revokeObjectURL(audio.src)
  audio.removeAttribute('src');clip=null;$('media').hidden=true
- words=[];chunks=[];samples=0;levels.fill(0);out.value='';timer(0);message();status('Ready to record');controls();draw()
+ words=[];chunks=[];samples=0;entry=null;energy=peak=0;out.value='';timer(0);message();status('Ready to record');controls();draw()
 }
-function allowReset(){return !(clip||out.value)||confirm(tr('Replace this session? Unsaved audio and text will be lost.'))}
+function allowReset(){return !(clip||out.value)||confirm(label('Clear the current session? Saved history stays. Unsaved audio and text will be lost.','جلسهٔ فعلی پاک شود؟ تاریخچه باقی می‌ماند اما صدا و متن ذخیره‌نشده از دست می‌روند.'))}
 $('clear').onclick=()=>{if(allowReset())reset()}
-$('copy').onclick=async()=>{
- try{if(window.Device)Device.copy(out.value);else await navigator.clipboard.writeText(out.value)}
- catch{out.select();if(!document.execCommand('copy'))return message('Select the transcript and copy it manually.')}
- $('copy').querySelector('span').textContent=tr('Copied!')
- setTimeout(()=>$('copy').querySelector('span').textContent=tr('Copy text'),1600)
+const prefix='echoscribe:transcript:'
+let entry=null
+const label=(en,ir)=>fa?ir:en
+function historyError(){
+ $('storageError').hidden=false
+ $('storageError').textContent=label('History storage unavailable or full. Copy your text before leaving.','فضای ذخیره‌سازی در دسترس نیست یا پر شده است. پیش از خروج متن را کپی کنید.')
 }
+function saveEntry(){
+ if(!entry||!out.value.trim())return
+ try{
+  localStorage.setItem(entry.id,JSON.stringify({...entry,text:out.value}))
+  $('storageError').hidden=true
+  showHistory()
+ }catch{historyError()}
+}
+function showHistory(){
+ const list=$('entries')
+ const opened=new Set([...list.querySelectorAll('details[open]')].map(d=>d.id))
+ const items=[]
+ try{
+  for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(prefix))continue
+   const item=JSON.parse(localStorage.getItem(key))
+   if(item?.id===key&&typeof item.text==='string')items.push(item)
+  }
+ }catch{historyError()}
+ list.replaceChildren()
+ $('empty').hidden=items.length>0
+ $('total').textContent=items.length.toLocaleString(fa?'fa-IR':'en')
+ for(const item of items.sort((a,b)=>b.date-a.date)){
+  const details=document.createElement('details')
+  details.id=item.id;details.open=opened.has(item.id)
+  const summary=document.createElement('summary')
+  const date=document.createElement('small')
+  date.textContent=new Date(item.date).toLocaleString(fa?'fa-IR':'en',{dateStyle:'medium',timeStyle:'short'})+' · '+item.lang.toUpperCase()
+  const preview=document.createElement('div')
+  preview.dir='auto';preview.textContent=item.text.slice(0,160)
+  summary.append(date,preview)
+  const text=document.createElement('p')
+  text.dir='auto';text.textContent=item.text
+  const actions=document.createElement('div')
+  actions.className='tools'
+  function action(title,fn){
+   const b=document.createElement('button')
+   b.textContent=title;b.onclick=()=>fn(b);actions.append(b)
+  }
+  action(tr('Copy text'),b=>copyText(item.text,b))
+  action(shareLabel(),()=>shareText(item.text))
+  action(label('Delete','حذف'),()=>{
+   if(!confirm(label('Delete this transcript from history?','این متن از تاریخچه حذف شود؟')))return
+   try{
+    localStorage.removeItem(item.id)
+    if(entry?.id===item.id)entry=null
+    showHistory()
+   }catch{historyError()}
+  })
+  details.append(summary,text,actions);list.append(details)
+ }
+}
+async function copyText(text,target){
+ try{
+  if(window.Device)Device.copy(text)
+  else await navigator.clipboard.writeText(text)
+ }catch{
+  const area=document.createElement('textarea')
+  area.value=text;area.style.position='fixed';area.style.top='0';document.body.append(area)
+  area.select()
+  let ok=false
+  try{ok=document.execCommand('copy')}finally{area.remove()}
+  if(!ok)return alert(tr('Select the transcript and copy it manually.'))
+ }
+ target.textContent=tr('Copied!')
+ setTimeout(()=>target.textContent=tr('Copy text'),1600)
+}
+function shareLabel(){
+ return window.Device||navigator.share?label('Share','اشتراک‌گذاری'):label('Save TXT','ذخیرهٔ متن')
+}
+async function shareText(text){
+ try{
+  if(window.Device)return Device.share(text)
+  if(navigator.share)return await navigator.share({text})
+  const link=document.createElement('a')
+  link.download='EchoScribe-'+Date.now()+'.txt'
+  link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ }catch(e){
+  if(e.name!=='AbortError')alert(label('Unable to share. Try copying the text.','اشتراک‌گذاری ممکن نشد. متن را کپی کنید.'))
+ }
+}
+$('copy').onclick=()=>copyText(out.value,$('copy').querySelector('span'))
+$('share').onclick=()=>shareText(out.value)
+window.addEventListener('storage',e=>{
+ if(e.key===null||e.key===entry?.id&&e.newValue===null)entry=null
+ showHistory()
+})
 function playback(blob,recorded){
  clip=blob;audio.src=URL.createObjectURL(blob);$('media').hidden=false;$('save').hidden=!recorded
 }
@@ -126,6 +234,10 @@ function finish(error){
  release();worker?.terminate();worker=null
  if(samples){playback(wav(),true);chunks=[];samples=0}
  live=busy=false;controls();draw()
+ if(out.value.trim()){
+  entry={id:prefix+(crypto.randomUUID?.() || Date.now()+"-"+Math.random()),date:Date.now(),lang:lang.value}
+  saveEntry()
+ }
  status(error?'Session interrupted':out.value?'Complete':'No speech detected')
  if(error)message(error)
 }
@@ -142,7 +254,7 @@ function render(events){
 }
 async function start(file){
  if(busy||!allowReset())return
- reset();busy=true;controls();status('Loading language pack…')
+ reset();busy=true;controls();draw();status('Loading language pack…')
  const model=lang.value==='fa'?'fa.tzf':'en-ru-uk.tzf'
  const config={file:model,langs:lang.value,start:lang.value}
  try{
@@ -182,7 +294,7 @@ async function start(file){
        if(!x.length)return
        chunks.push(Int16Array.from(x,v=>Math.max(-1,Math.min(1,v))*32767))
        samples+=x.length;timer(samples/16000)
-       levels.shift();levels.push(Math.min(1,Math.max(...x.map(Math.abs))*4));draw()
+       peak=Math.min(1,Math.max(...x.map(Math.abs))*4)
        worker.postMessage({type:'audio',x},[x.buffer])
       }
       source.connect(node).connect(ctx.destination)

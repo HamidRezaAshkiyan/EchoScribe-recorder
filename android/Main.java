@@ -26,6 +26,7 @@ public class Main extends Activity {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
         web.setWebViewClient(new WebViewClient(){
@@ -71,6 +72,13 @@ public class Main extends Activity {
         }
     }
     public class Export {
+        @JavascriptInterface public void share(String text){
+            runOnUiThread(()->{
+                Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);
+                try{startActivity(Intent.createChooser(send,null));}
+                catch(RuntimeException e){toast("Unable to share. Copy the text instead.");}
+            });
+        }
         @JavascriptInterface public void copy(String text){
             runOnUiThread(()->getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Transcript",text)));
         }

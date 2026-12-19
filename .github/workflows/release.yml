@@ -16,9 +16,9 @@ jobs:
           persist-credentials: false
       - name: Verify the two packages against the release checksums
         run: cd artifacts && sha256sum --check ../SHA256SUMS
-      - name: Attach packages to v1.0.0
+      - name: Attach packages to v1.1.0
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh release view v1.0.0 --json isDraft --jq .isDraft)" = true
-          gh release upload v1.0.0 --clobber artifacts/EchoScribe.apk artifacts/EchoScribe.html SHA256SUMS
+          test "$(gh release view v1.1.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.1.0 --clobber artifacts/EchoScribe.apk artifacts/EchoScribe.html SHA256SUMS

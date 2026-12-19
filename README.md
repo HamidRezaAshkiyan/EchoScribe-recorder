@@ -24,9 +24,17 @@ Record a conversation, watch the words appear as people speak, or turn an existi
 3. For an existing recording, choose **Import audio** instead. Try MP3 or WAV if your browser cannot decode the file.
 4. Review the transcript, correct any mistakes and tap **Copy text**.
 
+## Transcript history
+
+EchoScribe saves completed transcripts and nonempty edits on this device. Open **History** and tap a dated entry to read, copy, share or delete it. **Clear** resets the current session while keeping saved entries. On browsers without a share sheet, **Save TXT** exports a text file you can share.
+
+History contains text, date and speech language. Save audio separately. Each app installation and browser origin has separate storage. Clearing app or site data can erase history. Private browsing and standalone HTML storage may be temporary. Copy important text elsewhere, especially if a storage warning appears.
+
+The waveform follows the microphone level during recording and gently pulses during file transcription. Enable reduced motion on your device for a still waveform.
+
 ## Privacy and offline use
 
-Keep the recorder visible. Hiding it requests a stop. Save audio and copy text before closing or starting over. There is no session history. Long recordings can exhaust memory. The app does not label individual speakers.
+Keep the recorder visible. Hiding it requests a stop. Save audio before closing or starting over. Long recordings can exhaust memory. The app does not label individual speakers.
 
 - **Android** requires Android 8 or later and a current Android System WebView. Both models are bundled. The APK requests no internet permission.
 - **Offline HTML** includes both models. Download the file and open it in a current desktop Chromium browser.
