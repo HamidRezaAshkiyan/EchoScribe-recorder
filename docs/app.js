@@ -2,6 +2,48 @@
 const $=id=>document.getElementById(id)
 const audio=document.querySelector('audio'), out=$('out'), record=$('record'), lang=$('lang')
 let worker,ctx,source,node,stream,clip,words=[],chunks=[],samples=0,busy=false,live=false
+const faText={
+ 'Ready to record':'آمادهٔ ضبط','Record':'ضبط','Stop':'توقف','Recording':'در حال ضبط',
+ 'Copy text':'کپی متن','Copied!':'کپی شد','Complete':'پایان تبدیل',
+ 'Session interrupted':'عملیات متوقف شد','No speech detected':'گفتاری تشخیص داده نشد',
+ 'Loading language pack…':'در حال بارگذاری مدل زبان…','Decoding audio…':'در حال آماده‌سازی صدا…',
+ 'Transcribing…':'در حال تبدیل گفتار به متن…','Waiting for microphone…':'در انتظار دسترسی به میکروفون…',
+ 'Finishing…':'در حال تکمیل متن…',
+ 'Replace this session? Unsaved audio and text will be lost.':'صدا و متن ذخیره‌نشده از دست می‌روند. ادامه می‌دهید؟',
+ 'Select the transcript and copy it manually.':'متن را انتخاب و کپی کنید.',
+ 'Could not save audio. Check free space.':'ذخیرهٔ صدا ممکن نشد. فضای خالی دستگاه را بررسی کنید.',
+ 'Allow microphone access in Settings and try again.':'در تنظیمات، دسترسی به میکروفون را فعال کنید و دوباره تلاش کنید.',
+ 'Use an updated browser over HTTPS or localhost.':'از مرورگر به‌روز با HTTPS یا localhost استفاده کنید.',
+ 'Update your browser or Android System WebView.':'مرورگر یا Android System WebView را به‌روز کنید.'
+}
+let fa=false, currentStatus='Ready to record', currentMessage=''
+function tr(text){
+ if(!fa)return text
+ if(text.startsWith('Transcribing '))return 'در حال تبدیل گفتار به متن '+text.slice(13)
+ return faText[text]||text
+}
+function locale(persian){
+ fa=persian
+ const root=document.documentElement
+ root.lang=fa?'fa':'en';root.dir=fa?'rtl':'ltr'
+ document.title=fa?'اکواسکرایب | ضبط صدا و تبدیل گفتار به متن':'EchoScribe · Voice recorder'
+ $('locale').textContent=fa?'English':'فارسی'
+ $('locale').lang=fa?'en':'fa'
+ $('brand').textContent=fa?'پردازش روی دستگاه · TinyASR':'On-device · TinyASR'
+ $('choose').querySelector('span').textContent=fa?'انتخاب فایل صوتی':'Import audio'
+ $('save').textContent=fa?'ذخیرهٔ صدا':'Save audio'
+ $('clear').textContent=fa?'پاک کردن':'Clear'
+ $('copy').querySelector('span').textContent=tr('Copy text')
+ document.querySelector('h2').textContent=fa?'متن گفتار':'Transcript'
+ lang.setAttribute('aria-label',fa?'زبان گفتار':'Spoken language')
+ out.setAttribute('aria-label',fa?'متن گفتار':'Transcript')
+ out.placeholder=fa?'برای نمایش متن، ضبط را شروع کنید یا یک فایل صوتی انتخاب کنید.':'Start recording or import audio to see your transcript here.'
+ $('notice').textContent=fa?'صدا در دستگاه شما می‌ماند. پیش از خروج، صدا را ذخیره و متن را کپی کنید.':'Audio stays on this device. Save your recording and copy the text before leaving.'
+ $('apk').textContent=fa?'دانلود نسخهٔ اندروید':'Android APK'
+ $('guide').textContent=fa?'راهنما و کد منبع':'Guide & source'
+ $('guide').href='https://github.com/HamidRezaAshkiyan/EchoScribe-recorder'+(fa?'/blob/main/README.fa.md':'')
+ status(currentStatus);message(currentMessage);controls()
+}
 const levels=Array(120).fill(0)
 function draw(){
  const canvas=$('wave'), c=canvas.getContext('2d')
@@ -19,27 +61,27 @@ window.onresize=draw;draw()
 function timer(s){$('clock').textContent=[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(n=>String(n).padStart(2,'0')).join(':')}
 function controls(){
  let n=out.value.trim().split(/\s+/).filter(Boolean).length
- $('count').textContent=n+(n===1?' word':' words')
+ $('count').textContent=fa?n.toLocaleString('fa-IR')+' واژه':n+(n===1?' word':' words')
  $('copy').disabled=!n;$('clear').disabled=busy||(!clip&&!n)
  $('choose').disabled=lang.disabled=out.readOnly=busy
  record.disabled=busy&&!live;record.classList.toggle('live',live)
- record.querySelector('span').textContent=live?'Stop':'Record'
+ record.querySelector('span').textContent=tr(live?'Stop':'Record')
 }
 out.oninput=controls
-function status(s){$('state').textContent=s}
-function message(s=''){$('msg').hidden=!s;$('msg').textContent=s}
+function status(s){currentStatus=s;$('state').textContent=tr(s)}
+function message(s=''){$('msg').hidden=!s;currentMessage=s;$('msg').textContent=tr(s)}
 function reset(){
  audio.pause();if(clip)URL.revokeObjectURL(audio.src)
  audio.removeAttribute('src');clip=null;$('media').hidden=true
  words=[];chunks=[];samples=0;levels.fill(0);out.value='';timer(0);message();status('Ready to record');controls();draw()
 }
-function allowReset(){return !(clip||out.value)||confirm('Replace this session? Unsaved audio and text will be lost.')}
+function allowReset(){return !(clip||out.value)||confirm(tr('Replace this session? Unsaved audio and text will be lost.'))}
 $('clear').onclick=()=>{if(allowReset())reset()}
 $('copy').onclick=async()=>{
  try{if(window.Device)Device.copy(out.value);else await navigator.clipboard.writeText(out.value)}
  catch{out.select();if(!document.execCommand('copy'))return message('Select the transcript and copy it manually.')}
- $('copy').querySelector('span').textContent='Copied!'
- setTimeout(()=>$('copy').querySelector('span').textContent='Copy text',1600)
+ $('copy').querySelector('span').textContent=tr('Copied!')
+ setTimeout(()=>$('copy').querySelector('span').textContent=tr('Copy text'),1600)
 }
 function playback(blob,recorded){
  clip=blob;audio.src=URL.createObjectURL(blob);$('media').hidden=false;$('save').hidden=!recorded
@@ -164,3 +206,11 @@ record.onclick=()=>live?stop():start()
 $('choose').onclick=()=>$('file').click()
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)start(f)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+
+const requested=new URLSearchParams(location.search).get('ui')
+locale(requested?requested==='fa':navigator.language.startsWith('fa'))
+if(fa)lang.value='fa'
+$('locale').onclick=()=>locale(!fa)
+if(window.Device){
+ $('guide').hidden=$('apk').hidden=true
+}

@@ -20,17 +20,30 @@ h2{font-size:21px;letter-spacing:-.7px;margin:0}textarea{width:100%;font:18px/1.
 audio{max-width:100%}#media{margin-top:20px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
 [hidden]{display:none!important}footer{text-align:center;margin-bottom:32px}#msg{color:#ffdcba;margin-top:12px}
 @media(max-width:570px){header{height:68px;margin-bottom:18px}strong{font-size:19px}section,article{padding:18px 15px;border-radius:20px}.actions button{padding:14px;font-size:14px}button,select{padding:10px 12px}time{display:block;margin-top:12px}canvas{height:65px}h2{font-size:19px}}
+
+#locale{padding:9px 16px;border:1px solid #ced8cf;background:white}
+nav{display:flex;align-items:center;gap:14px}
+#clock{direction:ltr;unicode-bidi:isolate}
+[dir=rtl] #state{text-align:right}
+[dir=rtl] #state:before{margin:0 0 0 8px}
+[dir=rtl] body{font-family:Tahoma,system-ui,sans-serif}
+[dir=rtl] h2{letter-spacing:0}
+footer{line-height:1.9}
+footer a{display:inline-block;margin:10px 4px;padding:7px 12px}
+@media(max-width:540px){nav small{display:none}.actions button{padding:13px 10px}}
 </style></head>
-<body><header><strong><svg viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>EchoScribe</strong><small>On-device · TinyASR</small></header>
+<body><header><strong><svg viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>EchoScribe</strong><nav><small id="brand">On-device · TinyASR</small><button id="locale" lang="fa">فارسی</button></nav></header>
 <main><section><div class="row"><span id="state" role="status">Ready to record</span>
 <select id="lang" aria-label="Spoken language"><option value="en">English</option><option value="fa">فارسی</option><option value="ru">Русский</option><option value="uk">Українська</option></select></div>
 <time id="clock">00:00:00</time><canvas id="wave"></canvas>
 <div class="actions"><button id="record"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg><span>Record</span></button>
-<button id="choose"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>Import audio</button></div>
+<button id="choose"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg><span>Import audio</span></button></div>
 <input hidden id="file" type="file" accept="audio/*"><div id="media" hidden><audio controls></audio><button id="save">Save audio</button></div><div role="alert" id="msg" hidden></div></section>
 <article><div class="row"><h2>Transcript</h2><button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span>Copy text</span></button></div>
 <textarea id="out" dir="auto" spellcheck="false" aria-label="Transcript" placeholder="Start recording or import audio to see your transcript here."></textarea>
 <div class="row"><small id="count">0 words</small><button id="clear" disabled>Clear</button></div></article>
-<footer>Audio stays on this device. Save your recording and copy the text before leaving.</footer></main>
+<footer><div id="notice">Audio stays on this device. Save your recording and copy the text before leaving.</div>
+<a id="apk" href="https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/releases/latest/download/EchoScribe.apk">Android APK</a>
+<a id="guide" href="https://github.com/HamidRezaAshkiyan/EchoScribe-recorder">Guide &amp; source</a></footer></main>
 <!-- downloads -->
 <script src="app.js"></script></body></html>
