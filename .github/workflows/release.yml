@@ -1,0 +1,22 @@
+name: Attach verified downloads to the release
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: downloads
+          path: artifacts
+          persist-credentials: false
+      - name: Verify the two packages against the release checksums
+        run: cd artifacts && sha256sum --check ../SHA256SUMS
+      - name: Attach packages to v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.0.0 artifacts/EchoScribe.apk artifacts/EchoScribe.html SHA256SUMS
