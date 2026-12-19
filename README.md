@@ -1,15 +1,36 @@
-# EchoScribe
+# EchoScribe · اکواسکرایب
 
-A local voice recorder with live captions and audio file transcription for Android and the web. Inspired by [Avak](https://github.com/singhaf9270/Obsidian--Avak/). Powered by [TinyASR](https://github.com/dkaraush/tinyasr).
+**English** · [راهنمای فارسی](README.fa.md)
 
-## Use
+Record a conversation, watch the words appear as people speak, or turn an existing audio file into editable text. [TinyASR](https://github.com/dkaraush/tinyasr) processes the audio on your device. Inspired by [Avak](https://github.com/singhaf9270/Obsidian--Avak/).
 
-- On Android 8 or later, install EchoScribe.apk from Releases. Keep Android System WebView current. The APK includes all models and requests no internet permission.
-- On the web use HTTPS or run `python3 -m http.server 3000 --directory docs --bind 127.0.0.1` and open http://localhost:3000 in a recent Chromium browser. A session loads about 36–40 MB of static files. The standalone HTML edition embeds both model packs.
-- Choose English, Persian, Russian or Ukrainian. Tap **Record**, grant microphone access and wait for **Recording** before speaking. Get consent first. Tap **Stop** to finalize the words, play the recording and save a mono 16 kHz WAV.
-- **Import audio** accepts files supported by your browser or WebView. Try WAV or MP3. Edit the completed text and tap **Copy text**.
+<div dir="rtl">
 
-Keep the app visible. Hiding it requests a stop. Save before closing or switching sessions. There is no history or background recording. Audio and transcripts are processed locally in memory. Long files may exhaust memory, especially on phones. Recognition can make mistakes and does not identify speakers.
+با اکواسکرایب می‌توانید هم‌زمان با ضبط، متن گفت‌وگو را ببینید یا یک فایل صوتی را به متن تبدیل کنید. صدا روی دستگاه شما پردازش می‌شود. [راهنمای فارسی](README.fa.md)
+
+</div>
+
+[Download Android APK](https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/releases/latest/download/EchoScribe.apk) · [Download offline web app](https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/releases/latest/download/EchoScribe.html) · [Releases](https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/releases)
+
+<p align="center">
+<img src="screenshots/en.png" width="300" alt="English recorder with microphone, audio import and copy controls">
+<img src="screenshots/fa.png" width="300" alt="نمای فارسی ضبط صدا و تبدیل گفتار به متن">
+</p>
+
+## Start a session
+
+1. Choose the **spoken language** from the menu above the timer. English, Persian, Russian and Ukrainian are available. The **فارسی / English** button changes the interface independently.
+2. Tap **Record**, allow microphone access and wait for **Recording**. Get permission from everyone before recording. Tap **Stop** to finish, play back the audio or save a mono 16 kHz WAV.
+3. For an existing recording, choose **Import audio** instead. Try MP3 or WAV if your browser cannot decode the file.
+4. Review the transcript, correct any mistakes and tap **Copy text**.
+
+## Privacy and offline use
+
+Keep the recorder visible. Hiding it requests a stop. Save audio and copy text before closing or starting over. There is no session history. Long recordings can exhaust memory. The app does not label individual speakers.
+
+- **Android** requires Android 8 or later and a current Android System WebView. Both models are bundled. The APK requests no internet permission.
+- **Offline HTML** includes both models. Download the file and open it in a current desktop Chromium browser.
+- **Web** loads about 36–40 MB of static files for the selected language. For local use, run `python3 -m http.server 3000 --directory docs --bind 127.0.0.1` from the repository and open http://localhost:3000. Use HTTPS for remote hosting.
 
 ## Build
 
@@ -29,3 +50,5 @@ The outputs are build/EchoScribe.apk and build/EchoScribe.html. Keep the signing
 GPL-3.0-or-later. See LICENSE. The TinyASR WebAssembly binary, gzip model files (renamed from .gz to .pack for Android), and worker extracted and adapted from web/index.html come from [TinyASR](https://github.com/dkaraush/tinyasr/tree/27a9038d667b49350b529dfcadb45c210f98be75). Its Rust source and build script are in upstream. For the single-threaded engine install the wasm32-unknown-unknown target and run the first cargo build command in upstream/web/build.sh from upstream/web/wasm. Copy target/wasm32-unknown-unknown/release/tinyasr_web.wasm to docs/tinyasr.wasm.
 
 Silero VAD is MIT licensed, see Silero-LICENSE. TinyASR credits [ESPnet YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0). See upstream/README.md for training data and model details.
+
+[Vazirmatn](https://github.com/rastikerdar/vazirmatn) is bundled under the [SIL Open Font License 1.1](docs/OFL.txt).
