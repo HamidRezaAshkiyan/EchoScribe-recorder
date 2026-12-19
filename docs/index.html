@@ -2,21 +2,22 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EchoScribe · Voice recorder</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#172e29;font:16px system-ui,sans-serif}
+@font-face{font-family:Vazirmatn;src:url(Vazirmatn.woff2) format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#172e29;font:16px Vazirmatn,system-ui,sans-serif}
 main,header{width:min(960px,92%);margin:auto}header,.row,button,.actions{display:flex;align-items:center;gap:10px}header,.row{justify-content:space-between}
 header{height:86px;border-bottom:1px solid #d5dad0;margin-bottom:40px}strong{font-size:22px;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
 small,footer{font-size:13px;color:#546960}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 strong svg{background:#153e35;color:#cbff88;padding:7px;border-radius:12px;width:38px;height:38px}
 section,article{border-radius:26px;padding:26px 32px}section{background:#103c33;color:white;text-align:center;position:relative;overflow:hidden}
-select,button,a{color:inherit;font:600 14px system-ui;cursor:pointer;border:none;border-radius:50px;padding:12px 18px;background:#edf2eb;text-decoration:none}
+select,button,a{color:inherit;font:600 14px Vazirmatn,system-ui,sans-serif;cursor:pointer;border:none;border-radius:50px;padding:12px 18px;background:#edf2eb;text-decoration:none}
 button:hover,a:hover{filter:brightness(.93)}button:disabled{opacity:.55;cursor:default}
 select,#choose{background:#245046;color:white;border:1px solid #50746b}select{max-width:48%}
 #state{font-size:14px;text-align:left;color:#d9ebe4}#state:before{content:"";display:inline-block;background:#c4fb8c;border-radius:50%;width:8px;height:8px;margin-right:8px}
-time{font:500 clamp(44px,7vw,72px) system-ui;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+time{font:500 clamp(44px,7vw,72px) Vazirmatn,system-ui,sans-serif;letter-spacing:-2px;font-variant-numeric:tabular-nums}
 canvas{display:block;width:100%;height:90px;margin:6px auto 20px}
 .actions{justify-content:center;flex-wrap:wrap}#record{background:#caff90;color:#13372d}#record.live{background:#ffb299}
 .actions button{padding:16px 26px;font-size:16px}article{background:white;border:1px solid #dde0d6;margin:20px 0}
-h2{font-size:21px;letter-spacing:-.7px;margin:0}textarea{width:100%;font:18px/1.7 system-ui;resize:vertical;border:none;margin:20px 0 8px;min-height:145px;color:inherit;background:transparent}textarea::placeholder{color:#819189}
+h2{font-size:21px;letter-spacing:-.7px;margin:0}textarea{width:100%;font:18px/1.7 Vazirmatn,system-ui,sans-serif;resize:vertical;border:none;margin:20px 0 8px;min-height:145px;color:inherit;background:transparent}textarea::placeholder{color:#819189}
 audio{max-width:100%}#media{margin-top:20px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
 [hidden]{display:none!important}footer{text-align:center;margin-bottom:32px}#msg{color:#ffdcba;margin-top:12px}
 @media(max-width:570px){header{height:68px;margin-bottom:18px}strong{font-size:19px}section,article{padding:18px 15px;border-radius:20px}.actions button{padding:14px;font-size:14px}button,select{padding:10px 12px}time{display:block;margin-top:12px}canvas{height:65px}h2{font-size:19px}}
@@ -26,7 +27,7 @@ nav{display:flex;align-items:center;gap:14px}
 #clock{direction:ltr;unicode-bidi:isolate}
 [dir=rtl] #state{text-align:right}
 [dir=rtl] #state:before{margin:0 0 0 8px}
-[dir=rtl] body{font-family:Tahoma,system-ui,sans-serif}
+[dir=rtl] body{font-family:Vazirmatn,system-ui,sans-serif}
 [dir=rtl] h2{letter-spacing:0}
 footer{line-height:1.9}
 footer a{display:inline-block;margin:10px 4px;padding:7px 12px}

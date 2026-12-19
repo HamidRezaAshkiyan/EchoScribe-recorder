@@ -19,4 +19,6 @@ jobs:
       - name: Attach packages to v1.0.0
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v1.0.0 artifacts/EchoScribe.apk artifacts/EchoScribe.html SHA256SUMS
+        run: |
+          test "$(gh release view v1.0.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.0.0 --clobber artifacts/EchoScribe.apk artifacts/EchoScribe.html SHA256SUMS

@@ -35,7 +35,7 @@ public class Main extends Activity {
                 if(url.startsWith(ORIGIN+"/")){
                     String name=url.substring(ORIGIN.length()+1);
                     if(name.matches("[a-zA-Z0-9._-]+")){
-                        String mime=name.endsWith(".js")?"application/javascript":name.endsWith(".html")?"text/html":"application/octet-stream";
+                        String mime=name.endsWith(".woff2")?"font/woff2":name.endsWith(".js")?"application/javascript":name.endsWith(".html")?"text/html":"application/octet-stream";
                         try{return new WebResourceResponse(mime,null,getAssets().open(name));}
                         catch(IOException ignored){}
                     }
