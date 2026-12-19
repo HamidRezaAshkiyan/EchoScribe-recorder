@@ -1,0 +1,114 @@
+package app.echoscribe.local;
+
+import android.app.Activity;
+import android.content.*;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.*;
+import android.widget.Toast;
+import java.io.*;
+
+public class Main extends Activity {
+    static final String ORIGIN="https://appassets.androidplatform.net";
+    static final String MIC=android.Manifest.permission.RECORD_AUDIO;
+    WebView web;
+    PermissionRequest request;
+    ValueCallback<Uri[]> picker;
+    File temp;
+    OutputStream sink;
+
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        temp=new File(getCacheDir(),"export.wav");
+        temp.delete();
+        web=new WebView(this);
+        setContentView(web);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WebSettings settings=web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        web.setWebViewClient(new WebViewClient(){
+            public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+            public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+                String url=r.getUrl().toString();
+                if(url.startsWith(ORIGIN+"/")){
+                    String name=url.substring(ORIGIN.length()+1);
+                    if(name.matches("[a-zA-Z0-9._-]+")){
+                        String mime=name.endsWith(".js")?"application/javascript":name.endsWith(".html")?"text/html":"application/octet-stream";
+                        try{return new WebResourceResponse(mime,null,getAssets().open(name));}
+                        catch(IOException ignored){}
+                    }
+                }
+                return new WebResourceResponse("text/plain","UTF-8",null);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient(){
+            public void onPermissionRequest(PermissionRequest r){
+                if(!ORIGIN.equals(r.getOrigin().toString().replaceFirst("/$","")) ||
+                    !java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){
+                    r.deny();return;
+                }
+                if(checkSelfPermission(MIC)==0)r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else{request=r;requestPermissions(new String[]{MIC},1);}
+            }
+            public void onPermissionRequestCanceled(PermissionRequest r){if(request==r)request=null;}
+            public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
+                if(picker!=null)picker.onReceiveValue(null);
+                picker=cb;
+                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"),2);
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Export(),"Device");
+        web.loadUrl(ORIGIN+"/index.html");
+    }
+    public void onRequestPermissionsResult(int code,String[] perms,int[] results){
+        if(request!=null){
+            if(checkSelfPermission(MIC)==0)request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            else request.deny();
+            request=null;
+        }
+    }
+    public class Export {
+        @JavascriptInterface public void copy(String text){
+            runOnUiThread(()->getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Transcript",text)));
+        }
+        @JavascriptInterface public void begin() throws IOException{
+            if(sink!=null)sink.close();
+            sink=new FileOutputStream(temp);
+        }
+        @JavascriptInterface public void append(String b64) throws IOException{
+            sink.write(android.util.Base64.decode(b64,0));
+        }
+        @JavascriptInterface public void finish() throws IOException{
+            sink.close();sink=null;
+            runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("audio/wav")
+                .putExtra(Intent.EXTRA_TITLE,"EchoScribe-"+System.currentTimeMillis()+".wav"),3));
+        }
+    }
+    protected void onActivityResult(int code,int result,Intent data){
+        super.onActivityResult(code,result,data);
+        Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
+        if(code==2&&picker!=null){
+            picker.onReceiveValue(uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
+            picker=null;
+        }
+        if(code==3){
+            if(uri==null){temp.delete();return;}
+            File pending=new File(getCacheDir(),"save-"+System.nanoTime());
+            if(!temp.renameTo(pending)){toast("Unable to save");return;}
+            new Thread(()->{
+                try(InputStream in=new FileInputStream(pending);OutputStream out=getContentResolver().openOutputStream(uri)){
+                    byte[] buf=new byte[65536];int n;
+                    while((n=in.read(buf))!=-1)out.write(buf,0,n);
+                }catch(Exception e){toast("Unable to save");return;}
+                finally{pending.delete();}
+                toast("Recording saved");
+            }).start();
+        }
+    }
+    void toast(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_SHORT).show());}
+    protected void onDestroy(){web.destroy();super.onDestroy();}
+}

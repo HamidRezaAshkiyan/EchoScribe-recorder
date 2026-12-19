@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EchoScribe · Voice recorder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#172e29;font:16px system-ui,sans-serif}
+main,header{width:min(960px,92%);margin:auto}header,.row,button,.actions{display:flex;align-items:center;gap:10px}header,.row{justify-content:space-between}
+header{height:86px;border-bottom:1px solid #d5dad0;margin-bottom:40px}strong{font-size:22px;letter-spacing:-1px;display:flex;align-items:center;gap:9px}
+small,footer{font-size:13px;color:#546960}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+strong svg{background:#153e35;color:#cbff88;padding:7px;border-radius:12px;width:38px;height:38px}
+section,article{border-radius:26px;padding:26px 32px}section{background:#103c33;color:white;text-align:center;position:relative;overflow:hidden}
+select,button,a{color:inherit;font:600 14px system-ui;cursor:pointer;border:none;border-radius:50px;padding:12px 18px;background:#edf2eb;text-decoration:none}
+button:hover,a:hover{filter:brightness(.93)}button:disabled{opacity:.55;cursor:default}
+select,#choose{background:#245046;color:white;border:1px solid #50746b}select{max-width:48%}
+#state{font-size:14px;text-align:left;color:#d9ebe4}#state:before{content:"";display:inline-block;background:#c4fb8c;border-radius:50%;width:8px;height:8px;margin-right:8px}
+time{font:500 clamp(44px,7vw,72px) system-ui;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:90px;margin:6px auto 20px}
+.actions{justify-content:center;flex-wrap:wrap}#record{background:#caff90;color:#13372d}#record.live{background:#ffb299}
+.actions button{padding:16px 26px;font-size:16px}article{background:white;border:1px solid #dde0d6;margin:20px 0}
+h2{font-size:21px;letter-spacing:-.7px;margin:0}textarea{width:100%;font:18px/1.7 system-ui;resize:vertical;border:none;margin:20px 0 8px;min-height:145px;color:inherit;background:transparent}textarea::placeholder{color:#819189}
+audio{max-width:100%}#media{margin-top:20px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+[hidden]{display:none!important}footer{text-align:center;margin-bottom:32px}#msg{color:#ffdcba;margin-top:12px}
+@media(max-width:570px){header{height:68px;margin-bottom:18px}strong{font-size:19px}section,article{padding:18px 15px;border-radius:20px}.actions button{padding:14px;font-size:14px}button,select{padding:10px 12px}time{display:block;margin-top:12px}canvas{height:65px}h2{font-size:19px}}
+</style></head>
+<body><header><strong><svg viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>EchoScribe</strong><small>On-device · TinyASR</small></header>
+<main><section><div class="row"><span id="state" role="status">Ready to record</span>
+<select id="lang" aria-label="Spoken language"><option value="en">English</option><option value="fa">فارسی</option><option value="ru">Русский</option><option value="uk">Українська</option></select></div>
+<time id="clock">00:00:00</time><canvas id="wave"></canvas>
+<div class="actions"><button id="record"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg><span>Record</span></button>
+<button id="choose"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>Import audio</button></div>
+<input hidden id="file" type="file" accept="audio/*"><div id="media" hidden><audio controls></audio><button id="save">Save audio</button></div><div role="alert" id="msg" hidden></div></section>
+<article><div class="row"><h2>Transcript</h2><button id="copy" disabled><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span>Copy text</span></button></div>
+<textarea id="out" dir="auto" spellcheck="false" aria-label="Transcript" placeholder="Start recording or import audio to see your transcript here."></textarea>
+<div class="row"><small id="count">0 words</small><button id="clear" disabled>Clear</button></div></article>
+<footer>Audio stays on this device. Save your recording and copy the text before leaving.</footer></main>
+<!-- downloads -->
+<script src="app.js"></script></body></html>
