@@ -326,6 +326,7 @@ if(fa)lang.value='fa'
 $('locale').onclick=()=>locale(!fa)
 if(window.Device){
  $('guide').hidden=$('apk').hidden=true
+ $('privacyPolicy').hidden=false
 }
 
 if(typeof window.Device?.keyboard==='function'){

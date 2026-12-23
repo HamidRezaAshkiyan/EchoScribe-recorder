@@ -42,6 +42,9 @@ details[open] summary div{display:none}
 details p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;max-height:42vh;overflow:auto}
 #entries .tools button:last-child{margin-inline-start:auto;color:#953925;background:#fff2ed}
 #storageError{color:#932b19}
+#privacyPolicy{text-align:start;margin-block:12px 0}
+#privacyPolicy p{max-height:none;overflow:visible}
+:root:lang(fa) #privacyPolicy [lang="en"],:root:lang(en) #privacyPolicy [lang="fa"]{display:none}
 #empty{color:#61786e;text-align:center;font-size:14px;padding-top:12px}
 #total{background:#edf2eb;border-radius:20px;padding:3px 12px}
 article .row{flex-wrap:wrap}
@@ -62,6 +65,21 @@ article .row{flex-wrap:wrap}
 <small id="privacy"></small><p id="storageError" role="alert" hidden></p>
 <div id="entries"></div><div id="empty"></div></article>
 <footer><div id="notice">Audio stays on this device. Save your recording and copy the text before leaving.</div>
+<details id="privacyPolicy" hidden>
+<summary><span lang="en">Privacy and microphone use</span><span lang="fa">حریم خصوصی و دسترسی به میکروفون</span></summary>
+<div lang="en">
+<p>EchoScribe processes audio and text on this device. The Android app uses no internet permission and requires no account.</p>
+<p>The microphone is used for recording and voice typing when you tap the corresponding button. You can revoke microphone access in Android settings. Audio import only reads the file you select.</p>
+<p>The recorder keeps completed transcripts and edits in local history. Delete entries from History or clear the app’s data in Android settings. You choose where saved audio or shared text goes.</p>
+<p>Voice dictation inserts text in the focused field and briefly checks the selection and preceding character to handle replacement and spacing. It keeps no dictation history. The destination app controls what happens to text you insert.</p>
+</div>
+<div lang="fa">
+<p>اکواسکرایب صدا و متن را روی این دستگاه پردازش می‌کند. نسخهٔ اندروید به حساب کاربری و مجوز اینترنت نیاز ندارد.</p>
+<p>با زدن دکمهٔ ضبط یا «گفتن متن»، میکروفون برای ضبط یا ورود صوتی فعال می‌شود. می‌توانید این دسترسی را در تنظیمات اندروید لغو کنید. برای تبدیل فایل صوتی، فقط فایل انتخاب‌شده خوانده می‌شود.</p>
+<p>ضبط‌کننده متن‌های تکمیل‌شده و ویرایش‌های آن‌ها را در تاریخچهٔ محلی نگه می‌دارد. می‌توانید موارد را از تاریخچه حذف کنید یا داده‌های برنامه را در تنظیمات اندروید پاک کنید. محل ذخیرهٔ صدا یا مقصد اشتراک‌گذاری متن را خودتان انتخاب می‌کنید.</p>
+<p>صفحه‌کلید صوتی متن را در کادر فعال درج می‌کند و برای جایگزینی متن و فاصله‌گذاری، انتخاب و نویسهٔ پیش از نشانگر را موقتاً بررسی می‌کند. متن صفحه‌کلید در تاریخچهٔ اکواسکرایب ذخیره نمی‌شود. برنامهٔ مقصد تعیین می‌کند که با متن درج‌شده چه کند.</p>
+</div>
+</details>
 <a id="apk" href="https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/releases/latest/download/EchoScribe.apk">Android APK</a>
 <a id="guide" href="https://github.com/HamidRezaAshkiyan/EchoScribe-recorder">Guide &amp; source</a></footer></main>
 <!-- downloads -->

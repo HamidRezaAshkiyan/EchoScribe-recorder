@@ -42,6 +42,8 @@ The waveform follows the microphone level during recording and gently pulses dur
 
 ## Privacy and offline use
 
+[Android privacy policy](PRIVACY.md)
+
 Keep the recorder visible. Hiding it requests a stop. Save audio before closing or starting over. Long recordings can exhaust memory. The app does not label individual speakers.
 
 - **Android** requires Android 8 or later and a current Android System WebView. Both models are bundled. The APK requests no internet permission.
