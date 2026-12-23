@@ -40,6 +40,7 @@ function locale(persian){
  out.placeholder=fa?'برای نمایش متن، ضبط را شروع کنید یا یک فایل صوتی انتخاب کنید.':'Start recording or import audio to see your transcript here.'
  $('notice').textContent=label('Save audio separately before leaving.','پیش از خروج، صدا را جداگانه ذخیره کنید.')
  $('share').textContent=shareLabel()
+ $('keyboard').textContent=label('Set up voice keyboard','راه‌اندازی صفحه‌کلید صوتی')
  $('historyTitle').textContent=label('History','تاریخچه')
  $('privacy').textContent=label('Transcripts are saved on this device. Audio is excluded.','متن‌ها بدون فایل صوتی روی همین دستگاه ذخیره می‌شوند.')
  $('empty').textContent=label('Your completed transcripts will appear here.','متن‌های تکمیل‌شده اینجا نمایش داده می‌شوند.')
@@ -325,4 +326,9 @@ if(fa)lang.value='fa'
 $('locale').onclick=()=>locale(!fa)
 if(window.Device){
  $('guide').hidden=$('apk').hidden=true
+}
+
+if(typeof window.Device?.keyboard==='function'){
+ $('keyboard').hidden=false
+ $('keyboard').onclick=()=>Device.keyboard()
 }

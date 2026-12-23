@@ -1,0 +1,28 @@
+<resources>
+    <string name="keyboard_name">EchoScribe Voice</string>
+    <string name="keyboard_setup">Enable EchoScribe Voice in Android keyboard settings, allow microphone access, then select it in the keyboard picker.</string>
+    <string name="keyboard_settings">Enable keyboard</string>
+    <string name="keyboard_permission">Allow microphone</string>
+    <string name="keyboard_permission_granted">Microphone allowed</string>
+    <string name="keyboard_switch">Switch keyboard</string>
+    <string name="keyboard_ready">Tap the microphone to dictate</string>
+    <string name="keyboard_private">Dictation is unavailable in this field</string>
+    <string name="keyboard_no_permission">Allow microphone access to dictate</string>
+    <string name="keyboard_auto">Auto</string>
+    <string name="keyboard_persian">فارسی</string>
+    <string name="keyboard_english">English</string>
+    <string name="keyboard_record">🎙 Dictate</string>
+    <string name="keyboard_stop">Stop and insert</string>
+    <string name="keyboard_cancel">Cancel</string>
+    <string name="keyboard_starting">Starting microphone…</string>
+    <string name="keyboard_recording">Listening · up to 30 seconds</string>
+    <string name="keyboard_processing">Transcribing on device…</string>
+    <string name="keyboard_empty">No speech detected</string>
+    <string name="keyboard_mic_error">Microphone unavailable. Close other recorders and try again.</string>
+    <string name="keyboard_engine_error">Couldn’t transcribe audio. Update Android System WebView or try again.</string>
+    <string name="keyboard_insert_error">This field did not accept the text</string>
+    <string name="keyboard_space">Space</string>
+    <string name="keyboard_delete">Delete</string>
+    <string name="keyboard_enter">Enter</string>
+    <string name="keyboard_selected">%1$s, selected</string>
+</resources>

@@ -83,6 +83,37 @@ function load(file, buf) {
   if (H) x.tinyasr_set_parallel_for(m, x.tinyasr_web_parallel_for(), 0, H + 1);
   models[file] = m;
 }
+// Classify one keyboard utterance between the two bundled dictation languages.
+function detectLanguage(audio, model) {
+  const weights = put(new Uint8Array(model)), silero = put(vad);
+  const lid = x.tinylid_load(...weights);
+  free(weights);
+  let speech = 0, scores = 0, count = 0;
+  try {
+    if (!lid || x.tinylid_set_vad(lid, ...silero) !== 0) throw Error("Language ID failed to load");
+    speech = x.tinylid_alloc(audio.length * 4);
+    const length = withPcm(audio, input => Number(x.tinylid_speech(lid, input, audio.length, speech)));
+    if (length < 0) throw Error("Language ID could not find speech");
+    if (!length) return null;
+    count = x.tinylid_num_languages(lid);
+    scores = x.tinylid_alloc(count * 4);
+    if (x.tinylid_predict(lid, speech, length, 16000, 0, scores) !== 0) throw Error("Language ID failed");
+    const probabilities = new Float32Array(MEM.buffer, scores, count);
+    const candidates = {};
+    for (let i = 0; i < count; i++) {
+      const code = str(x.tinylid_language(lid, i));
+      if (code === "fa" || code === "en") candidates[code] = probabilities[i];
+    }
+    if (candidates.fa === undefined || candidates.en === undefined) throw Error("Missing language ID classes");
+    return candidates.fa > candidates.en ? "fa" : "en";
+  } finally {
+    if (scores) x.tinylid_dealloc(scores, count * 4);
+    if (speech) x.tinylid_dealloc(speech, audio.length * 4);
+    if (lid) x.tinylid_free(lid);
+    free(silero);
+  }
+}
+
 function stop() {
   if (!S) return;
   postMessage({ type: "events", ev: JSON.parse(str(x.tinyasr_session_finish(S))) });
@@ -97,6 +128,8 @@ onmessage = async ev => {
       para = m.para ? new Uint8Array(m.para) : null;
       x = await instantiate(m, "tinyasr");
       postMessage({ type: "ready", threads: H + 1 });
+    } else if (m.type === "detect") {
+      postMessage({ type: "detected", lang: detectLanguage(m.x, m.model) });
     } else if (m.type === "model") {
       const t = performance.now();
       load(m.file, m.buf);

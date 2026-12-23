@@ -9,7 +9,6 @@ import android.widget.Toast;
 import java.io.*;
 
 public class Main extends Activity {
-    static final String ORIGIN="https://appassets.androidplatform.net";
     static final String MIC=android.Manifest.permission.RECORD_AUDIO;
     WebView web;
     PermissionRequest request;
@@ -29,24 +28,10 @@ public class Main extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
-        web.setWebViewClient(new WebViewClient(){
-            public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
-            public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
-                String url=r.getUrl().toString();
-                if(url.startsWith(ORIGIN+"/")){
-                    String name=url.substring(ORIGIN.length()+1);
-                    if(name.matches("[a-zA-Z0-9._-]+")){
-                        String mime=name.endsWith(".woff2")?"font/woff2":name.endsWith(".js")?"application/javascript":name.endsWith(".html")?"text/html":"application/octet-stream";
-                        try{return new WebResourceResponse(mime,null,getAssets().open(name));}
-                        catch(IOException ignored){}
-                    }
-                }
-                return new WebResourceResponse("text/plain","UTF-8",null);
-            }
-        });
+        web.setWebViewClient(new LocalAssets(this));
         web.setWebChromeClient(new WebChromeClient(){
             public void onPermissionRequest(PermissionRequest r){
-                if(!ORIGIN.equals(r.getOrigin().toString().replaceFirst("/$","")) ||
+                if(!LocalAssets.ORIGIN.equals(r.getOrigin().toString().replaceFirst("/$","")) ||
                     !java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){
                     r.deny();return;
                 }
@@ -62,7 +47,7 @@ public class Main extends Activity {
             }
         });
         web.addJavascriptInterface(new Export(),"Device");
-        web.loadUrl(ORIGIN+"/index.html");
+        web.loadUrl(LocalAssets.ORIGIN+"/index.html");
     }
     public void onRequestPermissionsResult(int code,String[] perms,int[] results){
         if(request!=null){
@@ -72,6 +57,9 @@ public class Main extends Activity {
         }
     }
     public class Export {
+        @JavascriptInterface public void keyboard() {
+            runOnUiThread(() -> startActivity(new Intent(Main.this, KeyboardSetup.class)));
+        }
         @JavascriptInterface public void share(String text){
             runOnUiThread(()->{
                 Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);

@@ -24,6 +24,14 @@ Record a conversation, watch the words appear as people speak, or turn an existi
 3. For an existing recording, choose **Import audio** instead. Try MP3 or WAV if your browser cannot decode the file.
 4. Review the transcript, correct any mistakes and tap **Copy text**.
 
+## Android voice keyboard
+
+1. Open EchoScribe and tap **Set up voice keyboard**. Enable **EchoScribe Voice** in Android keyboard settings and allow microphone access.
+2. Focus a text field in another app and select **EchoScribe Voice** from Android’s keyboard picker.
+3. Choose **Auto**, **فارسی**, or **English**. Tap **Dictate**, speak, then tap **Stop and insert**. EchoScribe places the result at the cursor or replaces the selected text.
+
+Auto detects the main language of each recording. Choose a language directly for short phrases or when Auto guesses incorrectly. Each recording is limited to 30 seconds. Use **Switch keyboard** to return to your regular keyboard. Dictation works offline, discards the audio afterward, and keeps dictation out of recorder history. Password fields do not accept dictation.
+
 ## Transcript history
 
 EchoScribe saves completed transcripts and nonempty edits on this device. Open **History** and tap a dated entry to read, copy, share or delete it. **Clear** resets the current session while keeping saved entries. On browsers without a share sheet, **Save TXT** exports a text file you can share.
@@ -51,12 +59,12 @@ On Linux install JDK 17, zip, Android platform 35 and Build Tools 35.0.0. Set AN
     bash build.sh
     python3 offline.py
 
-The outputs are build/EchoScribe.apk and build/EchoScribe.html. Keep the signing key private and back it up for updates. A different signing key requires uninstalling the previous APK. The build also supports ECJ via its jar path in ECJ, TOOLS for the build tools directory and ANDROID_JAR for android.jar.
+The outputs are build/EchoScribe.apk and build/EchoScribe.html. Keep the signing key private and back it up for updates. A different signing key requires uninstalling the previous APK. Use `UNSIGNED=1 bash build.sh` to create an aligned APK at `build/EchoScribe-unsigned.apk` for signing on a separate machine. The build also supports ECJ via its jar path in ECJ, TOOLS for the build tools directory and ANDROID_JAR for android.jar.
 
 ## License and credits
 
 GPL-3.0-or-later. See LICENSE. The TinyASR WebAssembly binary, gzip model files (renamed from .gz to .pack for Android), and worker extracted and adapted from web/index.html come from [TinyASR](https://github.com/dkaraush/tinyasr/tree/27a9038d667b49350b529dfcadb45c210f98be75). Its Rust source and build script are in upstream. For the single-threaded engine install the wasm32-unknown-unknown target and run the first cargo build command in upstream/web/build.sh from upstream/web/wasm. Copy target/wasm32-unknown-unknown/release/tinyasr_web.wasm to docs/tinyasr.wasm.
 
-Silero VAD is MIT licensed, see Silero-LICENSE. TinyASR credits [ESPnet YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0). See upstream/README.md for training data and model details.
+The Android keyboard’s Auto mode uses the TinyLID weights from the same TinyASR revision. Silero VAD is MIT licensed, see Silero-LICENSE. TinyASR credits [ESPnet YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0). See upstream/README.md for training data and model details.
 
 [Vazirmatn](https://github.com/rastikerdar/vazirmatn) is bundled under the [SIL Open Font License 1.1](docs/OFL.txt).
