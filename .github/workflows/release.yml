@@ -1,24 +1,57 @@
-name: Attach verified downloads to the release
-on: workflow_dispatch
+name: Build draft release downloads
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft release tag (for example v1.2.0)
+        required: true
+        type: string
 permissions:
   contents: write
+concurrency:
+  group: release-downloads-${{ inputs.tag }}
+  cancel-in-progress: false
 jobs:
-  attach:
+  build:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: downloads
-          path: artifacts
-          persist-credentials: false
-      - name: Verify the two packages against the release checksums
-        run: cd artifacts && sha256sum --check ../SHA256SUMS
-      - name: Attach packages to v1.1.0
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Resolve the draft release commit
+        id: release
         run: |
-          test "$(gh release view v1.1.0 --json isDraft --jq .isDraft)" = true
-          gh release upload v1.1.0 --clobber artifacts/EchoScribe.apk artifacts/EchoScribe.html SHA256SUMS
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          target=$(gh release view "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)
+          [[ "$target" =~ ^[0-9a-f]{40}$ ]]
+          printf 'commit=%s\n' "$target" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.commit }}
+          persist-credentials: false
+      - name: Build and attach the standalone web app
+        run: |
+          python3 offline.py
+          gh release upload "$RELEASE_TAG" --clobber build/EchoScribe.html
+      - name: Build, verify and attach the signed Android update
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ECHOSCRIBE_ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ECHOSCRIBE_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] && [ -z "$KS_PASS" ]; then
+            printf '%s\n' 'Android signing credentials are absent. The web download is attached to the draft.'
+            exit 0
+          fi
+          test -n "$KEYSTORE_BASE64" && test -n "$KS_PASS" || exit 1
+          umask 077
+          KEYSTORE=$(mktemp)
+          export KEYSTORE
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          bash build.sh
+          signer=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs build/EchoScribe.apk |
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$signer" = f1acc001eb9f8b7421c6f1c1a75669a5a38d01a103301e647eb09ab6e64d944d
+          (cd build && sha256sum EchoScribe.apk EchoScribe.html > SHA256SUMS)
+          gh release upload "$RELEASE_TAG" --clobber build/EchoScribe.apk build/SHA256SUMS
