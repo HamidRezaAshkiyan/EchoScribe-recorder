@@ -1,0 +1,36 @@
+Categories:
+  - Keyboard & IME
+  - Recorder
+  - Speech Recognizer
+License: GPL-3.0-or-later
+AuthorName: Hamid Reza Ashkiyan
+SourceCode: https://github.com/HamidRezaAshkiyan/EchoScribe-recorder
+IssueTracker: https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/issues
+Changelog: https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/releases
+
+RepoType: git
+Repo: https://github.com/HamidRezaAshkiyan/EchoScribe-recorder.git
+Binaries: https://github.com/HamidRezaAshkiyan/EchoScribe-recorder/releases/download/v%v/EchoScribe.apk
+
+Builds:
+  - versionName: 1.2.1
+    versionCode: @VERSION_CODE@
+    commit: "@COMMIT@"
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-21-jdk-headless rustup zip
+    output: build/EchoScribe-unsigned.apk
+    rm:
+      - docs/tinyasr.wasm
+    prebuild: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+    build:
+      - bash build-wasm.sh
+      - ANDROID_HOME=$$SDK$$ UNSIGNED=1 bash build.sh
+
+AllowedAPKSigningKeys: 9885119232385c27867d286cf1b05463cb11f39f0d95d6da23b54ae1323f207c
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: android/AndroidManifest.xml|android:versionCode="([0-9]+)"|android/AndroidManifest.xml|android:versionName="([^"]+)"
+CurrentVersion: "@VERSION@"
+CurrentVersionCode: @VERSION_CODE@

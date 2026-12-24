@@ -1,0 +1,36 @@
+name: F-Droid source build
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unsigned:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+      - name: Rebuild and test the unsigned Android application
+        run: |
+          rm docs/tinyasr.wasm
+          bash build-wasm.sh
+          node tests/wasm-smoke.cjs
+          UNSIGNED=1 bash build.sh
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/EchoScribe-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 build/EchoScribe-unsigned.apk
+      - name: Check independent checkout reproducibility
+        run: |
+          other=$(mktemp -d)
+          trap 'rm -rf "$other"' EXIT
+          git archive HEAD | tar -x -C "$other"
+          rm "$other/docs/tinyasr.wasm"
+          (cd "$other" && bash build-wasm.sh && UNSIGNED=1 bash build.sh)
+          cmp docs/tinyasr.wasm "$other/docs/tinyasr.wasm"
+          cmp build/EchoScribe-unsigned.apk "$other/build/EchoScribe-unsigned.apk"

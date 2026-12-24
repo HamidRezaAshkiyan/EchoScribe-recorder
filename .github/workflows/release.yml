@@ -30,6 +30,15 @@ jobs:
         with:
           ref: ${{ steps.release.outputs.commit }}
           persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build TinyASR from its vendored Rust source
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          bash build-wasm.sh
+          node tests/wasm-smoke.cjs
       - name: Build and attach the standalone web app
         run: |
           python3 offline.py

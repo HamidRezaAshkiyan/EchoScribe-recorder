@@ -1,0 +1,7 @@
+Record a conversation and see the transcript as you speak, or import an audio file and turn it into editable text. EchoScribe runs TinyASR on your device without an account or internet connection.
+
+The recorder supports Persian, English, Russian and Ukrainian. Its Android voice keyboard supports Persian and English, with an automatic language selection mode. Copy, edit, share or export your transcripts; audio can be saved separately.
+
+The interface supports English and Persian, including right-to-left layout. The microphone is used only when you start recording or dictation. Keyboard dictation is not saved in recorder history, and password fields do not accept dictation.
+
+Android 8 or newer with a current System WebView is required.

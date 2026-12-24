@@ -52,12 +52,13 @@ Keep the recorder visible. Hiding it requests a stop. Save audio before closing 
 
 ## Build
 
-On Linux install JDK 17, zip, Android platform 35 and Build Tools 35.0.0. Set ANDROID_HOME to the SDK root. Set KEYSTORE to the absolute path of a private signing keystore and KS_PASS to its password. Use a single signing key with the same password. For example, to create a new key outside the repository:
+For the release build use JDK 21, zip, Android platform 35 and Build Tools 35.0.0. Install the Rust 1.100.1 toolchain and WebAssembly target with Rustup, then run `bash build-wasm.sh` to rebuild the engine from source before packaging. See [F-Droid preparation](packaging/fdroid/README.md) for the unsigned source build. Set ANDROID_HOME to the SDK root. Set KEYSTORE to the absolute path of a private signing keystore and KS_PASS to its password. Use a single signing key with the same password. For example, to create a new key outside the repository:
 
     export KEYSTORE="$PWD/../echoscribe.p12"
     read -rsp "New keystore password " KS_PASS
     export KS_PASS
     keytool -genkeypair -keystore "$KEYSTORE" -alias release -storepass:env KS_PASS -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=EchoScribe"
+    bash build-wasm.sh
     bash build.sh
     python3 offline.py
 
