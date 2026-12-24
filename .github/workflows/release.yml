@@ -39,11 +39,10 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.ECHOSCRIBE_ANDROID_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.ECHOSCRIBE_ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ] && [ -z "$KS_PASS" ]; then
-            printf '%s\n' 'Android signing credentials are absent. The web download is attached to the draft.'
-            exit 0
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KS_PASS" ]; then
+            printf '%s\n' 'Android signing credentials are absent or incomplete.' >&2
+            exit 1
           fi
-          test -n "$KEYSTORE_BASE64" && test -n "$KS_PASS" || exit 1
           umask 077
           KEYSTORE=$(mktemp)
           export KEYSTORE
@@ -52,6 +51,6 @@ jobs:
           bash build.sh
           signer=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs build/EchoScribe.apk |
             sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          test "$signer" = f1acc001eb9f8b7421c6f1c1a75669a5a38d01a103301e647eb09ab6e64d944d
+          test "$signer" = 9885119232385c27867d286cf1b05463cb11f39f0d95d6da23b54ae1323f207c
           (cd build && sha256sum EchoScribe.apk EchoScribe.html > SHA256SUMS)
           gh release upload "$RELEASE_TAG" --clobber build/EchoScribe.apk build/SHA256SUMS
