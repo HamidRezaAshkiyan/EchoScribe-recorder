@@ -15,6 +15,7 @@ public class Main extends Activity {
     ValueCallback<Uri[]> picker;
     File temp;
     OutputStream sink;
+    boolean checkingUpdates, destroyed;
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -28,6 +29,7 @@ public class Main extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(true);
+        settings.setBlockNetworkLoads(true);
         web.setWebViewClient(new LocalAssets(this));
         web.setWebChromeClient(new WebChromeClient(){
             public void onPermissionRequest(PermissionRequest r){
@@ -56,7 +58,39 @@ public class Main extends Activity {
             request=null;
         }
     }
+    String installedVersion(){
+        try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+        catch(android.content.pm.PackageManager.NameNotFoundException e){return "";}
+    }
+    void checkUpdates(){
+        if(checkingUpdates||destroyed)return;
+        checkingUpdates=true;
+        final String current=installedVersion();
+        new Thread(()->{
+            String status, latest="";
+            try{
+                latest=UpdateCheck.latestVersion();
+                status=UpdateCheck.compareVersions(latest,current)>0?"update":"current";
+            }catch(Exception e){status="error";}
+            final String result=status, version=latest;
+            runOnUiThread(()->{
+                checkingUpdates=false;
+                if(!destroyed)web.evaluateJavascript(
+                    "window.updateCheckResult("+org.json.JSONObject.quote(result)+","+org.json.JSONObject.quote(version)+")",null);
+            });
+        },"update-check").start();
+    }
     public class Export {
+        @JavascriptInterface public String version(){return installedVersion();}
+        @JavascriptInterface public void checkUpdates(){runOnUiThread(()->Main.this.checkUpdates());}
+        @JavascriptInterface public void viewRelease(){
+            runOnUiThread(()->{
+                try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(UpdateCheck.RELEASE_PAGE)));}
+                catch(ActivityNotFoundException e){
+                    if(!destroyed)web.evaluateJavascript("window.updateCheckResult('browser-error','')",null);
+                }
+            });
+        }
         @JavascriptInterface public void keyboard() {
             runOnUiThread(() -> startActivity(new Intent(Main.this, KeyboardSetup.class)));
         }
@@ -106,5 +140,5 @@ public class Main extends Activity {
         }
     }
     void toast(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_SHORT).show());}
-    protected void onDestroy(){web.destroy();super.onDestroy();}
+    protected void onDestroy(){destroyed=true;web.destroy();super.onDestroy();}
 }

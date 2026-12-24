@@ -9,12 +9,12 @@
     <string name="keyboard_private">ورود صوتی در این فیلد در دسترس نیست</string>
     <string name="keyboard_no_permission">برای گفتن متن به میکروفون اجازهٔ دسترسی بدهید</string>
     <string name="keyboard_auto">خودکار</string>
-    <string name="keyboard_record">🎙 گفتن متن</string>
-    <string name="keyboard_stop">توقف و درج متن</string>
+    <string name="keyboard_record">🎙 شنیدن</string>
+    <string name="keyboard_stop">■ پایان شنیدن</string>
     <string name="keyboard_cancel">لغو</string>
     <string name="keyboard_starting">در حال آماده‌سازی میکروفون…</string>
     <string name="keyboard_recording">در حال شنیدن · تا ۳۰ ثانیه</string>
-    <string name="keyboard_processing">در حال تبدیل گفتار روی دستگاه…</string>
+    <string name="keyboard_processing">در حال تکمیل متن…</string>
     <string name="keyboard_empty">گفتاری تشخیص داده نشد</string>
     <string name="keyboard_mic_error">میکروفون در دسترس نیست. برنامه‌های ضبط دیگر را ببندید و دوباره تلاش کنید.</string>
     <string name="keyboard_engine_error">تبدیل صدا ممکن نشد. Android System WebView را به‌روز کنید یا دوباره تلاش کنید.</string>

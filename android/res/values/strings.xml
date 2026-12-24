@@ -11,12 +11,12 @@
     <string name="keyboard_auto">Auto</string>
     <string name="keyboard_persian">فارسی</string>
     <string name="keyboard_english">English</string>
-    <string name="keyboard_record">🎙 Dictate</string>
-    <string name="keyboard_stop">Stop and insert</string>
+    <string name="keyboard_record">🎙 Listen</string>
+    <string name="keyboard_stop">■ Stop listening</string>
     <string name="keyboard_cancel">Cancel</string>
     <string name="keyboard_starting">Starting microphone…</string>
     <string name="keyboard_recording">Listening · up to 30 seconds</string>
-    <string name="keyboard_processing">Transcribing on device…</string>
+    <string name="keyboard_processing">Finishing dictation…</string>
     <string name="keyboard_empty">No speech detected</string>
     <string name="keyboard_mic_error">Microphone unavailable. Close other recorders and try again.</string>
     <string name="keyboard_engine_error">Couldn’t transcribe audio. Update Android System WebView or try again.</string>

@@ -49,7 +49,7 @@ function locale(persian){
  $('apk').textContent=fa?'دانلود نسخهٔ اندروید':'Android APK'
  $('guide').textContent=fa?'راهنما و کد منبع':'Guide & source'
  $('guide').href='https://github.com/HamidRezaAshkiyan/EchoScribe-recorder'+(fa?'/blob/main/README.fa.md':'')
- status(currentStatus);message(currentMessage);controls()
+ status(currentStatus);message(currentMessage);controls();renderUpdateStatus()
 }
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let frame=0,energy=0,peak=0
@@ -319,6 +319,36 @@ record.onclick=()=>live?stop():start()
 $('choose').onclick=()=>$('file').click()
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)start(f)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+
+let updateState='idle', latestVersion=''
+function renderUpdateStatus(){
+ $('versionLabel').textContent=label('Version','نسخه')
+ $('checkUpdates').textContent=label('Check for updates','بررسی به‌روزرسانی')
+ $('viewRelease').textContent=label('View release in browser','مشاهدهٔ نسخه در مرورگر')
+ $('checkUpdates').disabled=updateState==='checking'
+ $('viewRelease').hidden=!['update','error','browser-error'].includes(updateState)
+ let text=''
+ if(updateState==='checking')text=label('Checking GitHub…','در حال بررسی گیت‌هاب…')
+ if(updateState==='current')text=label('You’re up to date.','نسخهٔ شما به‌روز است.')
+ if(updateState==='update')text=label('Version '+latestVersion+' is available.','نسخهٔ '+latestVersion+' در دسترس است.')
+ if(updateState==='error')text=label('Could not check. Try again or view the release in your browser.','بررسی ممکن نشد. دوباره تلاش کنید یا نسخه را در مرورگر ببینید.')
+ if(updateState==='browser-error')text=label('No browser is available.','مرورگری در دسترس نیست.')
+ $('updateStatus').textContent=text
+}
+window.updateCheckResult=(result,version)=>{
+ if(!['update','current','error','browser-error'].includes(result))return
+ updateState=result;latestVersion=version;renderUpdateStatus()
+}
+if(typeof window.Device?.checkUpdates==='function'){
+ $('updates').hidden=false
+ $('updateVersion').textContent=Device.version()
+ $('checkUpdates').onclick=()=>{
+  if(updateState==='checking')return
+  updateState='checking';renderUpdateStatus()
+  try{Device.checkUpdates()}catch{window.updateCheckResult('error','')}
+ }
+ $('viewRelease').onclick=()=>Device.viewRelease()
+}
 
 const requested=new URLSearchParams(location.search).get('ui')
 locale(requested?requested==='fa':navigator.language.startsWith('fa'))

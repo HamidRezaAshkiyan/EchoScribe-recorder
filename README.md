@@ -28,9 +28,9 @@ Record a conversation, watch the words appear as people speak, or turn an existi
 
 1. Open EchoScribe and tap **Set up voice keyboard**. Enable **EchoScribe Voice** in Android keyboard settings and allow microphone access.
 2. Focus a text field in another app and select **EchoScribe Voice** from Android’s keyboard picker.
-3. Choose **Auto**, **فارسی**, or **English**. Tap **Dictate**, speak, then tap **Stop and insert**. EchoScribe places the result at the cursor or replaces the selected text.
+3. Choose **Auto**, **فارسی**, or **English**. Tap **Listen** and speak. Words appear in the focused field as the on-device decoder produces them; unfinished words may be revised. Tap **Stop listening** to finalize the text. **Cancel** removes the active dictation when the editor still owns its composing region.
 
-Auto detects the main language of each recording. Choose a language directly for short phrases or when Auto guesses incorrectly. Each recording is limited to 30 seconds. Use **Switch keyboard** to return to your regular keyboard. Dictation works offline, discards the audio afterward, and keeps dictation out of recorder history. Password fields do not accept dictation.
+Auto detects the main language from the first few seconds of speech before streaming text. Choose a language directly for short phrases or when Auto guesses incorrectly. Each dictation is limited to 30 seconds. Use **Switch keyboard** to return to your regular keyboard. Dictation works offline, discards the audio afterward, and keeps dictation out of recorder history. Password fields do not accept dictation.
 
 ## Transcript history
 
@@ -46,7 +46,7 @@ The waveform follows the microphone level during recording and gently pulses dur
 
 Keep the recorder visible. Hiding it requests a stop. Save audio before closing or starting over. Long recordings can exhaust memory. The app does not label individual speakers.
 
-- **Android** requires Android 8 or later and a current Android System WebView. Both models are bundled. The APK requests no internet permission.
+- **Android** requires Android 8 or later and a current Android System WebView. Both models are bundled. Internet permission is used only when you tap **Check for updates** below History. Dictation and recording stay offline. Update checking compares the installed version with GitHub’s latest stable release; it does not download or install updates automatically.
 - **Offline HTML** includes both models. Download the file and open it in a current desktop Chromium browser.
 - **Web** loads about 36–40 MB of static files for the selected language. For local use, run `python3 -m http.server 3000 --directory docs --bind 127.0.0.1` from the repository and open http://localhost:3000. Use HTTPS for remote hosting.
 

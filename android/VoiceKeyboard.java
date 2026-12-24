@@ -1,5 +1,8 @@
 package app.echoscribe.local;
 
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.inputmethodservice.InputMethodService;
@@ -43,6 +46,7 @@ public class VoiceKeyboard extends InputMethodService {
     private Button cancel;
     private WebView engine;
     private Runnable timeout;
+    private ObjectAnimator pulse;
     private Dictation active;
     private boolean acceptsSpeech;
     private int mode;
@@ -52,13 +56,21 @@ public class VoiceKeyboard extends InputMethodService {
         volatile boolean stop;
         volatile boolean canceled;
         boolean processing;
+        boolean started;
+        boolean listening;
+        boolean composing;
+        String prefix = "";
+        String applied = "";
+        final InputConnection connection;
 
-        Dictation(String language) {
+        Dictation(String language, InputConnection connection) {
             this.language = language;
+            this.connection = connection;
         }
     }
 
     @Override public View onCreateInputView() {
+        discard();
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         int padding = Math.round(8 * getResources().getDisplayMetrics().density);
@@ -83,19 +95,27 @@ public class VoiceKeyboard extends InputMethodService {
         LinearLayout capture = row();
         microphone = button(capture, R.string.keyboard_record, this::toggleMicrophone);
         cancel = button(capture, R.string.keyboard_cancel, () -> {
-            discard();
+            cancelDictation();
             refresh(0);
         });
 
         LinearLayout editing = row();
         button(editing, R.string.keyboard_switch,
-                () -> getSystemService(InputMethodManager.class).showInputMethodPicker());
+                () -> {
+                    endForEditing();
+                    getSystemService(InputMethodManager.class).showInputMethodPicker();
+                });
         button(editing, R.string.keyboard_space, () -> {
+            endForEditing();
             InputConnection connection = getCurrentInputConnection();
             if (connection != null) connection.commitText(" ", 1);
         });
-        button(editing, R.string.keyboard_delete, () -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL));
+        button(editing, R.string.keyboard_delete, () -> {
+            endForEditing();
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
+        });
         button(editing, R.string.keyboard_enter, () -> {
+            endForEditing();
             if (!sendDefaultEditorAction(true)) sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
         });
         refresh(0);
@@ -121,8 +141,8 @@ public class VoiceKeyboard extends InputMethodService {
     }
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
-        super.onStartInput(info, restarting);
         discard();
+        super.onStartInput(info, restarting);
         acceptsSpeech = isTextField(info);
         refresh(0);
     }
@@ -131,6 +151,28 @@ public class VoiceKeyboard extends InputMethodService {
         super.onStartInputView(info, restarting);
         acceptsSpeech = isTextField(info);
         refresh(0);
+    }
+
+    @Override public void onUpdateSelection(int oldSelStart, int oldSelEnd,
+            int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
+                candidatesStart, candidatesEnd);
+        Dictation session = active;
+        if (session == null) return;
+        // A cursor move or selection change by the editor must not let late
+        // recognition results overwrite text in the wrong location.
+        if (!session.composing) {
+            if (oldSelStart >= 0 && oldSelEnd >= 0
+                    && (newSelStart != oldSelStart || newSelEnd != oldSelEnd))
+                finish(session, 0);
+        } else if (newSelStart != newSelEnd
+                || candidatesEnd >= 0 && newSelEnd != candidatesEnd) {
+            try {
+                if (!ownsComposition(session)) finish(session, 0);
+            } catch (RuntimeException error) {
+                finish(session, R.string.keyboard_insert_error);
+            }
+        }
     }
 
     @Override public boolean onEvaluateFullscreenMode() {
@@ -191,6 +233,25 @@ public class VoiceKeyboard extends InputMethodService {
         microphone.setText(active == null ? (hasMicrophone() ? R.string.keyboard_record : R.string.keyboard_permission)
                 : R.string.keyboard_stop);
         cancel.setVisibility(active == null ? View.GONE : View.VISIBLE);
+        animateListening(active != null && active.listening && !active.stop);
+    }
+
+    private void animateListening(boolean listening) {
+        if (listening && pulse == null) {
+            pulse = ObjectAnimator.ofPropertyValuesHolder(microphone,
+                    PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, .95f, 1f),
+                    PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, .95f, 1f),
+                    PropertyValuesHolder.ofFloat(View.ALPHA, 1f, .65f, 1f));
+            pulse.setDuration(1050);
+            pulse.setRepeatCount(ValueAnimator.INFINITE);
+            pulse.start();
+        } else if (!listening && pulse != null) {
+            pulse.cancel();
+            pulse = null;
+            microphone.setScaleX(1f);
+            microphone.setScaleY(1f);
+            microphone.setAlpha(1f);
+        }
     }
 
     private void toggleMicrophone() {
@@ -204,15 +265,16 @@ public class VoiceKeyboard extends InputMethodService {
             startActivity(new Intent(this, KeyboardSetup.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return;
         }
-        Dictation session = new Dictation(LANGUAGES[mode]);
+        Dictation session = new Dictation(LANGUAGES[mode], getCurrentInputConnection());
         active = session;
         refresh(R.string.keyboard_starting);
-        recorder.execute(() -> capture(session));
+        startEngine(session);
     }
 
     private void capture(Dictation session) {
         AudioRecord audio = null;
         ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+        int total = 0;
         boolean failed = false;
         try {
             if (session.stop || session.canceled) return;
@@ -232,12 +294,20 @@ public class VoiceKeyboard extends InputMethodService {
                 throw new IllegalStateException("Microphone did not start");
             }
             main.post(() -> {
-                if (active == session && !session.stop) refresh(R.string.keyboard_recording);
+                if (active == session && !session.stop) {
+                    session.listening = true;
+                    refresh(R.string.keyboard_recording);
+                }
             });
-            while (!session.stop && !session.canceled && pcm.size() < MAX_BYTES) {
-                int read = audio.read(block, 0, Math.min(block.length, MAX_BYTES - pcm.size()));
+            while (!session.stop && !session.canceled && total < MAX_BYTES) {
+                int read = audio.read(block, 0, Math.min(block.length, MAX_BYTES - total));
                 if (read < 0) throw new IllegalStateException("Microphone read failed");
                 pcm.write(block, 0, read);
+                total += read;
+                if (pcm.size() >= 16000) {
+                    enqueueAudio(session, pcm.toByteArray());
+                    pcm.reset();
+                }
             }
         } catch (RuntimeException error) {
             failed = true;
@@ -252,43 +322,49 @@ public class VoiceKeyboard extends InputMethodService {
                 }
             }
             if (!session.canceled) {
+                if (pcm.size() > 0) enqueueAudio(session, pcm.toByteArray());
                 boolean error = failed;
-                byte[] samples = pcm.toByteArray();
                 main.post(() -> {
                     if (active != session) return;
                     if (error) finish(session, R.string.keyboard_mic_error);
-                    else if (samples.length == 0) finish(session, R.string.keyboard_empty);
-                    else transcribe(session, samples);
+                    else {
+                        session.processing = true;
+                        session.listening = false;
+                        refresh(R.string.keyboard_processing);
+                        engine.evaluateJavascript("stopListening()", null);
+                    }
                 });
             }
         }
     }
 
-    private void transcribe(Dictation session, byte[] samples) {
-        session.processing = true;
-        refresh(R.string.keyboard_processing);
+    private void enqueueAudio(Dictation session, byte[] samples) {
+        // PCM_16BIT buffers are even length. No audio is written to disk.
+        String chunk = Base64.encodeToString(samples, Base64.NO_WRAP);
+        main.post(() -> {
+            if (active != session || engine == null) return;
+            engine.evaluateJavascript("appendPcm('" + chunk + "')", null);
+        });
+    }
+
+    private void startEngine(Dictation session) {
         try {
             WebView view = new WebView(this);
             engine = view;
             view.getSettings().setJavaScriptEnabled(true);
             view.getSettings().setAllowFileAccess(false);
             view.getSettings().setAllowContentAccess(false);
+            view.getSettings().setBlockNetworkLoads(true);
             view.setAlpha(0);
             view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             view.addJavascriptInterface(new Result(session), "KeyboardResult");
             view.setWebViewClient(new LocalAssets(this) {
-                private boolean sent;
-
                 @Override public void onPageFinished(WebView page, String url) {
-                    if (active != session || !PAGE.equals(url) || sent) return;
-                    sent = true;
-                    for (int offset = 0; offset < samples.length; offset += 24000) {
-                        int length = Math.min(24000, samples.length - offset);
-                        String chunk = Base64.encodeToString(samples, offset, length, Base64.NO_WRAP);
-                        page.evaluateJavascript("appendPcm('" + chunk + "')", null);
-                    }
-                    page.evaluateJavascript("transcribe('" + session.language
+                    if (active != session || !PAGE.equals(url) || session.started) return;
+                    session.started = true;
+                    page.evaluateJavascript("startListening('" + session.language
                             + "').catch(() => KeyboardResult.failed())", null);
+                    recorder.execute(() -> capture(session));
                 }
 
                 @Override public boolean onRenderProcessGone(WebView page, RenderProcessGoneDetail detail) {
@@ -312,30 +388,80 @@ public class VoiceKeyboard extends InputMethodService {
             this.session = session;
         }
 
+        @JavascriptInterface public void partial(String transcript) {
+            main.post(() -> applyTranscript(session, transcript));
+        }
+
         @JavascriptInterface public void complete(String transcript) {
             main.post(() -> {
-                if (active != session || !acceptsSpeech || !isInputViewShown()) return;
-                if (transcript == null || transcript.trim().isEmpty()) {
-                    finish(session, R.string.keyboard_empty);
-                    return;
-                }
-                InputConnection connection = getCurrentInputConnection();
-                boolean inserted = false;
-                if (connection != null) {
-                    CharSequence before = connection.getTextBeforeCursor(1, 0);
-                    CharSequence selected = connection.getSelectedText(0);
-                    boolean addSpace = (selected == null || selected.length() == 0)
-                            && before != null && before.length() > 0
-                            && Character.isLetterOrDigit(before.charAt(0));
-                    inserted = connection.commitText((addSpace ? " " : "") + transcript.trim(), 1);
-                }
-                finish(session, inserted ? 0 : R.string.keyboard_insert_error);
+                if (active != session || !applyTranscript(session, transcript)) return;
+                finish(session, transcript == null || transcript.trim().isEmpty()
+                        ? R.string.keyboard_empty : 0);
             });
         }
 
         @JavascriptInterface public void failed() {
             main.post(() -> finish(session, R.string.keyboard_engine_error));
         }
+    }
+
+    // Use Android's composing region so decoder revisions replace our own partial
+    // text instead of duplicating words or deleting surrounding user text.
+    private boolean applyTranscript(Dictation session, String transcript) {
+        if (active != session || !acceptsSpeech || !isInputViewShown()
+                || session.connection != getCurrentInputConnection()) return false;
+        String text = transcript == null ? "" : transcript.trim();
+        try {
+            if (session.composing && !ownsComposition(session)) {
+                finish(session, R.string.keyboard_insert_error);
+                return false;
+            }
+            if (!session.composing && text.isEmpty()) return true;
+            if (!session.composing) {
+                CharSequence before = session.connection.getTextBeforeCursor(1, 0);
+                CharSequence selected = session.connection.getSelectedText(0);
+                session.prefix = (selected == null || selected.length() == 0)
+                        && before != null && before.length() > 0
+                        && Character.isLetterOrDigit(before.charAt(0)) ? " " : "";
+            }
+            String composed = text.isEmpty() ? "" : session.prefix + text;
+            if (session.composing && composed.equals(session.applied)) return true;
+            if (!session.connection.setComposingText(composed, 1)) {
+                finish(session, R.string.keyboard_insert_error);
+                return false;
+            }
+            session.applied = composed;
+            session.composing = true;
+            return true;
+        } catch (RuntimeException error) {
+            finish(session, R.string.keyboard_insert_error);
+            return false;
+        }
+    }
+
+    private boolean ownsComposition(Dictation session) {
+        if (session.connection != getCurrentInputConnection()) return false;
+        CharSequence selected = session.connection.getSelectedText(0);
+        if (selected != null && selected.length() > 0) return false;
+        if (session.applied.isEmpty()) return true;
+        CharSequence before = session.connection.getTextBeforeCursor(session.applied.length(), 0);
+        return session.applied.contentEquals(before == null ? "" : before);
+    }
+
+    private void cancelDictation() {
+        Dictation session = active;
+        if (session != null && session.composing) {
+            try {
+                // Never delete arbitrary text if the editor/cursor changed.
+                if (ownsComposition(session)) session.connection.setComposingText("", 1);
+            } catch (RuntimeException ignored) {}
+        }
+        discard();
+    }
+
+    private void endForEditing() {
+        discard();
+        refresh(0);
     }
 
     private void finish(Dictation session, int message) {
@@ -345,12 +471,20 @@ public class VoiceKeyboard extends InputMethodService {
     }
 
     private void discard() {
-        if (active != null) active.canceled = true;
-        active = null;
+        Dictation session = active;
+        active = null; // invalidate every queued audio/engine callback immediately
+        if (session != null) {
+            session.canceled = true;
+            if (session.composing && session.connection == getCurrentInputConnection()) {
+                try { session.connection.finishComposingText(); }
+                catch (RuntimeException ignored) {}
+            }
+        }
+        animateListening(false);
         if (timeout != null) main.removeCallbacks(timeout);
         timeout = null;
         if (engine != null) {
-            panel.removeView(engine);
+            if (panel != null) panel.removeView(engine);
             engine.destroy();
             engine = null;
         }
